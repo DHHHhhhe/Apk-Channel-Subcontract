@@ -24,14 +24,13 @@ import {
   CustomChannelExportDialog,
   type CustomChannelExportPayload,
 } from '@/components/CustomChannelExportDialog'
-import { PageHeader } from '@/components/PageHeader'
 import { PackQueueCard, type QueueItem } from '@/components/PackQueueCard'
 import GroupPicker from '@/components/GroupPicker'
 import { ProgressPanel } from '@/components/ProgressPanel'
 import { TaskResultCard } from '@/components/TaskResultCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,7 +45,6 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -120,7 +118,6 @@ export function PackScreen() {
   )
   /** 「查看渠道」的结果，非 null 时弹窗展示 */
   const [showResult, setShowResult] = useState<WalleShowResult | null>(null)
-  const [showTarget, setShowTarget] = useState('')
   const [showing, setShowing] = useState(false)
 
   /*
@@ -545,7 +542,6 @@ export function PackScreen() {
       return
     }
     setStatus(null)
-    setShowTarget(target)
     setShowResult(null)
     setShowing(true)
     try {
@@ -668,7 +664,7 @@ export function PackScreen() {
        */
       setCustomInitial({ channels: restored })
       setCustomOpen(true)
-      setStatus({ kind: 'ok', text: '上次用的是自定义渠道，已把那份列表放回弹窗。' })
+      setStatus({ kind: 'ok', text: '已把自定义渠道列表放回弹窗。' })
       return
     }
 
@@ -686,12 +682,12 @@ export function PackScreen() {
     if (!lastRun) {
       return
     }
-    applyParams(lastRun, '已把上次出包的参数填回上面，确认后点「开始出包」。')
+    applyParams(lastRun, '已填回表单。')
   }
 
   /** 队列某项的「详情」里点「填回表单」：用这一项的参数，不立刻开跑 */
   const handleQueueRerun = (item: QueueItem) => {
-    applyParams(item.params, `已把「${item.apkName}」的参数填回上面，确认后点「开始出包」。`)
+    applyParams(item.params, `已填回「${item.apkName}」的参数。`)
   }
 
   /*
@@ -784,7 +780,7 @@ export function PackScreen() {
       status: 'pending',
     }
     setQueue((previous) => [...previous, item])
-    setStatus({ kind: 'ok', text: `已加入队列（第 ${queue.length + 1} 项），点「开始队列」可批量出包。` })
+    setStatus({ kind: 'ok', text: `已加入队列（第 ${queue.length + 1} 项）。` })
     /*
      * 队列卡片在页面最下面，加完不滚过去的话，屏幕上什么也没变 ——
      * 人只会再点一次「加入队列」，然后队列里出现两项一模一样的。
@@ -950,7 +946,7 @@ export function PackScreen() {
           : item,
       ),
     )
-    setStatus({ kind: 'ok', text: `已把 ${count} 个失败项退回「待出包」，点「开始队列」重跑。` })
+    setStatus({ kind: 'ok', text: `已把 ${count} 个失败项退回待出包。` })
   }
 
   /** 调整执行顺序 —— 队列就是按这个顺序跑的，也就是「先出哪个包」 */
@@ -980,23 +976,20 @@ export function PackScreen() {
       return
     }
     if (action === 'apk') {
-      setStatus({ kind: 'warning', text: '重新选择 APK：点上面的「选择 APK」，或把文件拖进来。' })
+      setStatus({ kind: 'warning', text: '请选择 APK。' })
       return
     }
-    setStatus({ kind: 'warning', text: '换一个输出目录：点「选择目录」挑一个能写的目录再试。' })
+    setStatus({ kind: 'warning', text: '请选择可写的输出目录。' })
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader description="勾选渠道后生成渠道包，产物名为 <原包名>_<别名>.apk。渠道来自「渠道配置」中的分组；只有别人签好的包、没有私钥时，签名选「不用签名文件」即可只写渠道、不重新签名。" />
-
       <Card>
         <CardHeader>
           <CardTitle>输入 APK</CardTitle>
-          <CardDescription>拖入文件，或使用右侧按钮选择。</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <div
+          <label
             onDragOver={(event) => {
               event.preventDefault()
               setDragging(true)
@@ -1009,28 +1002,35 @@ export function PackScreen() {
             }}
             className={
               dragging
-                ? 'flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-ring bg-muted/50 px-4 py-8 text-center'
-                : 'flex flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center'
+                ? 'flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-ring bg-muted/50 px-4 py-3 focus-within:ring-3 focus-within:ring-ring/50'
+                : 'flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed px-4 py-3 transition-colors hover:bg-muted/30 focus-within:ring-3 focus-within:ring-ring/50'
             }
           >
-            <Package className="size-6 text-muted-foreground" />
-            <p className="text-sm">将 APK 拖到此处。</p>
-            <label className="cursor-pointer">
-              <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted active:bg-muted/70">
-                <Upload className="size-4" />
-                选择 APK
-              </span>
-              <input
-                type="file"
-                accept=".apk"
-                className="hidden"
-                onChange={(event) => {
-                  handleApk(event.target.files?.[0])
-                  event.target.value = ''
-                }}
-              />
-            </label>
-          </div>
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+              <Package className="size-4 text-muted-foreground" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">
+                {apkPath ? fileNameOf(apkPath) : '拖入 APK'}
+              </p>
+              {apkPath ? (
+                <p className="truncate text-xs text-muted-foreground">{apkPath}</p>
+              ) : null}
+            </div>
+            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium">
+              <Upload className="size-4" />
+              {apkPath ? '更换' : '选择 APK'}
+            </span>
+            <input
+              type="file"
+              accept=".apk"
+              className="sr-only"
+              onChange={(event) => {
+                handleApk(event.target.files?.[0])
+                event.target.value = ''
+              }}
+            />
+          </label>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="apk-path">APK 路径</Label>
@@ -1042,7 +1042,7 @@ export function PackScreen() {
                   setApkPath(event.target.value)
                   setOutputDir(defaultOutputDir(event.target.value))
                 }}
-                placeholder="拖入或选择后自动填入"
+                placeholder="拖入或选择 APK"
               />
               <Button
                 variant="outline"
@@ -1072,13 +1072,6 @@ export function PackScreen() {
       <Card>
         <CardHeader>
           <CardTitle>签名与渠道</CardTitle>
-          <CardDescription>
-            {noJks
-              ? '不使用签名文件：只写入渠道信息，签名保持原样。'
-              : selectedJks
-                ? `签名文件别名 ${selectedJks.alias}`
-                : '请选择一个签名文件。'}
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-4">
@@ -1086,13 +1079,13 @@ export function PackScreen() {
               <Label htmlFor="pack-jks">签名文件</Label>
               <Select value={noJks ? NO_JKS : jksId} onValueChange={handlePickJks}>
                 <SelectTrigger id="pack-jks">
-                  <SelectValue placeholder="请选择签名文件" />
+                  <SelectValue placeholder="选择签名文件" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_JKS}>不用签名文件（只写渠道，不重新签名）</SelectItem>
+                  <SelectItem value={NO_JKS}>不使用签名文件</SelectItem>
                   {jksItems.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
-                      {item.displayName}（{item.id}）
+                      {item.displayName} · {item.alias}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1107,9 +1100,9 @@ export function PackScreen() {
                 <SelectContent>
                   {/* 没有 jks 就没有私钥，重签名这一项选不了；jks 下拉里选回一个就会解开 */}
                   <SelectItem value="sign" disabled={jksItems.length === 0}>
-                    重新签名（对齐安装包并重新签名）
+                    重新签名
                   </SelectItem>
-                  <SelectItem value="skip">跳过签名（不重新签名，仅核对原包签名）</SelectItem>
+                  <SelectItem value="skip">跳过签名</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1124,6 +1117,7 @@ export function PackScreen() {
                 value={groupId}
                 onChange={handlePickGroup}
                 disabled={groups.length === 0}
+                placeholder={groups.length === 0 ? '暂无分组' : '选择分组'}
                 className="w-56"
               />
               <Button variant="outline" size="sm" onClick={() => go('channels')}>
@@ -1141,11 +1135,6 @@ export function PackScreen() {
                 自定义渠道导出
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {groups.length === 0
-                ? '还没有分组。渠道列表按分组存储，请先到「渠道配置」创建一个。'
-                : '出包时写入这个分组里的渠道。切换签名文件时，会回到该签名文件上次使用的分组。'}
-            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -1173,70 +1162,71 @@ export function PackScreen() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium">
-                渠道（已勾选 {picked.size} / {channels.length}
-                {searching ? `，显示 ${visibleChannels.length} 条` : ''}）
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">渠道</span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {picked.size} / {channels.length}
+                {searching ? ` · 显示 ${visibleChannels.length}` : ''}
               </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setPicked((previous) => {
-                    const next = new Set(previous)
-                    // 有搜索词时只动「筛出来的那些」：看不见的行不该被顺手改掉
-                    for (const entry of visibleChannels) {
-                      if (visibleAllPicked) {
-                        next.delete(entry.channel)
-                      } else {
-                        next.add(entry.channel)
-                      }
+              {channels.length > 0 ? (
+                <>
+                  <div className="relative ml-auto w-56">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={channelQuery}
+                      onChange={(event) => setChannelQuery(event.target.value)}
+                      placeholder="搜索别名或渠道号"
+                      aria-label="搜索渠道"
+                      className="pl-8"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setPicked((previous) => {
+                        const next = new Set(previous)
+                        // 有搜索词时只动「筛出来的那些」：看不见的行不该被顺手改掉
+                        for (const entry of visibleChannels) {
+                          if (visibleAllPicked) {
+                            next.delete(entry.channel)
+                          } else {
+                            next.add(entry.channel)
+                          }
+                        }
+                        return next
+                      })
                     }
-                    return next
-                  })
-                }
-                disabled={visibleChannels.length === 0}
-                title={
-                  searching
-                    ? '只动搜索筛出来的这些；键盘上按 Ctrl+A 同样效果'
-                    : '全部勾上或全部取消；键盘上按 Ctrl+A 同样效果'
-                }
-              >
-                {visibleAllPicked
-                  ? searching
-                    ? '取消勾选显示中的'
-                    : '全不选'
-                  : searching
-                    ? `勾选显示中的 ${visibleChannels.length} 条`
-                    : '全选'}
-              </Button>
+                    disabled={visibleChannels.length === 0}
+                    title={
+                      searching
+                        ? '只作用于当前筛选结果'
+                        : '全部勾选或取消'
+                    }
+                  >
+                    {visibleAllPicked
+                      ? searching
+                        ? '取消当前'
+                        : '取消全选'
+                      : searching
+                        ? '全选当前'
+                        : '全选'}
+                  </Button>
+                </>
+              ) : null}
             </div>
             {channels.length === 0 ? (
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>这个分组还没有渠道条目。</span>
+                <span>{groups.length === 0 ? '还没有分组' : '这个分组还没有渠道'}</span>
                 <Button variant="outline" size="sm" onClick={() => go('channels')}>
-                  去「渠道配置」
+                  {groups.length === 0 ? '去新建' : '去添加'}
                 </Button>
               </div>
             ) : (
               <>
-                {/*
-                 * 分组里几十上百条渠道时，光靠肉眼在网格里找太难 —— 按别名或渠道号搜。
-                 * 全选按钮跟着搜索走，勾的只是看得见的那几条。
-                 */}
-                <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={channelQuery}
-                    onChange={(event) => setChannelQuery(event.target.value)}
-                    placeholder="搜索别名或渠道号"
-                    aria-label="搜索渠道"
-                    className="pl-8"
-                  />
-                </div>
                 {visibleChannels.length === 0 ? (
                   <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    <span>没有匹配「{channelQuery.trim()}」的渠道。</span>
+                    <span>没有匹配项</span>
                     <Button variant="outline" size="sm" onClick={() => setChannelQuery('')}>
                       清空搜索
                     </Button>
@@ -1369,10 +1359,6 @@ export function PackScreen() {
               最近结果
               <Badge variant="outline">{history.length} 次</Badge>
             </CardTitle>
-            <CardDescription>
-              最近 10 次出包的结果，新的在最上面；关掉窗口就没了。每条前面是「包名 ·
-              分组」，逐项结果在「出包队列」里看。
-            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {(historyOpen ? history : history.slice(0, 3)).map((entry) => (
@@ -1470,9 +1456,6 @@ export function PackScreen() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>查看渠道</DialogTitle>
-            <DialogDescription>
-              {showTarget ? `读取 ${fileNameOf(showTarget)} 的渠道信息。` : '读取包的渠道信息。'}
-            </DialogDescription>
           </DialogHeader>
 
           {showing ? (
@@ -1485,9 +1468,7 @@ export function PackScreen() {
               读取渠道信息失败：{showResult.message}
             </p>
           ) : (showResult.channel ?? '') === '' ? (
-            <p className="text-sm text-muted-foreground">
-              这个包没有渠道信息，说明尚未写入过渠道。
-            </p>
+            <p className="text-sm text-muted-foreground">尚未写入渠道信息。</p>
           ) : (
             <div className="flex flex-col gap-3 text-sm">
               <div className="flex flex-col gap-1">

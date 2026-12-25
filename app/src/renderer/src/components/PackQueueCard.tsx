@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, ListChecks, Play, RotateCcw, Trash2, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Spinner } from '@/components/ui/spinner'
@@ -115,36 +115,29 @@ export function PackQueueCard({
           出包队列
           <Badge variant="outline">{items.length} 项</Badge>
         </CardTitle>
-        <CardDescription>
-          按下面的顺序从上往下一项接一项执行，某一项失败不会影响后面的。待出包 {pendingCount} 项
-          {failedCount > 0 ? `，失败 ${failedCount} 项` : ''}。
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={onStart} disabled={running || pendingCount === 0}>
+        <CardAction className="flex flex-wrap items-center justify-end gap-2">
+          <Button onClick={onStart} disabled={running || pendingCount === 0} size="sm">
             {running ? <Spinner /> : <Play />}
             {running ? '正在出包…' : '开始队列'}
           </Button>
-          {/*
-            失败项原来只能「移除」再重新加一遍 —— 参数明明还在这一行上，
-            却要回表单里重挑一遍 APK 和分组。
-          */}
           {failedCount > 0 ? (
-            <Button variant="outline" onClick={onRetryFailed} disabled={running}>
+            <Button variant="outline" size="sm" onClick={onRetryFailed} disabled={running}>
               <RotateCcw />
               重跑失败项（{failedCount}）
             </Button>
           ) : null}
-          <Button variant="outline" onClick={onClear} disabled={running || items.length === 0}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onClear}
+            disabled={running || items.length === 0}
+          >
             <Trash2 />
             清空队列
           </Button>
-          <span className="text-xs text-muted-foreground">
-            「加入队列」只把当前表单的参数记下来，点「开始队列」才真正出包。
-          </span>
-        </div>
-
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
         <div className="overflow-hidden rounded-lg border">
           <Table>
             <TableHeader>

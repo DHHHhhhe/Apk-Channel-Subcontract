@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, FolderOpen, Info, ShieldAlert, Upload } from 'lucide-react'
+import { Download, FolderOpen, ShieldAlert, Upload } from 'lucide-react'
 import { ConfigPackDialog, summarizeImport } from '@/components/ConfigPackDialog'
-import { PageHeader } from '@/components/PageHeader'
 import { PairListEditor, newPairRow, type PairRow } from '@/components/PairListEditor'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -151,19 +150,6 @@ export function TemplateScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        description="新增签名文件时套用的后缀表，模板独立于签名文件。右上角的「保存模板」保存的是下面的后缀表；配置包的导入导出点完立即生效。"
-        actions={
-          <>
-            {dirty ? <span className="text-xs text-muted-foreground">有未保存的修改</span> : null}
-            <Button onClick={handleSave} disabled={saving || !dirty}>
-              {saving ? <Spinner /> : null}
-              {saving ? '保存中…' : '保存模板'}
-            </Button>
-          </>
-        }
-      />
-
       {status ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -200,10 +186,16 @@ export function TemplateScreen() {
 
       <Card>
         <CardHeader>
-          <CardTitle>后缀表</CardTitle>
-          <CardDescription>
-            套用时按 <code>渠道名 = 前缀 + &quot;_&quot; + 后缀</code> 生成，前缀为空则直接用后缀。
-          </CardDescription>
+          <CardTitle>
+            后缀表
+            {dirty ? <Badge variant="warning">未保存</Badge> : null}
+          </CardTitle>
+          <CardAction>
+            <Button onClick={handleSave} disabled={saving || !dirty} size="sm">
+              {saving ? <Spinner /> : null}
+              {saving ? '保存中…' : '保存'}
+            </Button>
+          </CardAction>
         </CardHeader>
         <CardContent>
           <PairListEditor
@@ -212,7 +204,7 @@ export function TemplateScreen() {
             keyLabel="后缀"
             keyPlaceholder="例如 gf"
             aliasPlaceholder="例如 官方"
-            emptyHint="模板为空。新增签名文件时勾选套用模板将得到空渠道列表。"
+            emptyHint="暂无后缀"
             selectable
             filterable
             duplicates={duplicates}
@@ -224,9 +216,6 @@ export function TemplateScreen() {
       <Card>
         <CardHeader>
           <CardTitle>配置包</CardTitle>
-          <CardDescription>
-            把整套配置（签名文件副本、凭据、渠道列表、模板）打成一个 zip，便于换机器导入后直接出包。
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -246,33 +235,25 @@ export function TemplateScreen() {
               导入配置包
             </Button>
           </div>
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="pack-credential-free"
-              checked={credentialFree}
-              onCheckedChange={(checked) => setCredentialFree(checked === true)}
-              disabled={packBusy}
-            />
-            <Label htmlFor="pack-credential-free" className="text-sm font-normal">
-              导出时不带签名凭据（只给渠道模板，签名文件由对方自行补充）
-            </Label>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="pack-credential-free"
+                checked={credentialFree}
+                onCheckedChange={(checked) => setCredentialFree(checked === true)}
+                disabled={packBusy}
+              />
+              <Label htmlFor="pack-credential-free" className="text-sm font-normal">
+                不含签名凭据
+              </Label>
+            </div>
+            {credentialFree ? null : (
+              <span className="flex items-center gap-1 text-xs text-destructive">
+                <ShieldAlert className="size-3.5 shrink-0" />
+                含明文密码与私钥
+              </span>
+            )}
           </div>
-          {credentialFree ? (
-            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                这份包里只有渠道模板，没有私钥、密码，也没有分组与渠道列表。适合作为初始配置分发，对方导入后自行新增
-                签名文件并套用模板。
-              </span>
-            </p>
-          ) : (
-            <p className="flex items-start gap-1.5 text-xs text-destructive">
-              <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                配置包内含<strong>明文密码与私钥</strong>。导出后只发给你信任的人；导入等于把对方的签名身份装进本机。
-              </span>
-            </p>
-          )}
         </CardContent>
       </Card>
 
@@ -287,9 +268,6 @@ export function TemplateScreen() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>导出配置包</DialogTitle>
-            <DialogDescription>
-              打包后是一个 zip，换机器导入就能直接出包。确认后才会弹出保存位置。
-            </DialogDescription>
           </DialogHeader>
 
           <ul className="flex flex-col gap-1.5 text-sm">
@@ -310,17 +288,10 @@ export function TemplateScreen() {
             )}
           </ul>
 
-          {credentialFree ? (
-            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-3.5 shrink-0" />
-              <span>适合作为初始配置分发，对方导入后自行新增签名文件并套用模板。</span>
-            </p>
-          ) : (
+          {credentialFree ? null : (
             <p className="flex items-start gap-1.5 text-xs text-destructive">
               <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                包里含<strong>明文密码与私钥</strong>。导出后只发给你信任的人。
-              </span>
+              <span>包含明文密码与私钥</span>
             </p>
           )}
 

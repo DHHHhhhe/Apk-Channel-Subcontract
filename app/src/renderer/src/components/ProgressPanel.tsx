@@ -82,6 +82,10 @@ export function ProgressPanel({
     }
   }, [failed])
 
+  if (idle) {
+    return null
+  }
+
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center gap-2 border-b">
@@ -126,24 +130,18 @@ export function ProgressPanel({
       <CardContent className="flex flex-col gap-3">
         <div
           ref={flowRef}
-          className="max-h-64 min-h-24 overflow-y-auto [scrollbar-gutter:stable]"
+          className="max-h-64 overflow-y-auto [scrollbar-gutter:stable]"
         >
-          {idle ? (
-            <p className="text-sm text-muted-foreground">
-              开始出包后，这里会显示当前阶段与每一步的结果。
-            </p>
-          ) : (
-            <div className="flex flex-col gap-1">
-              {flow.map((entry, index) => (
-                <div key={`${entry.at}-${index}`} className="flex gap-2 text-sm">
-                  <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-                    {timeOf(entry.at)}
-                  </span>
-                  <span className="min-w-0 break-words">{entry.text}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="flex flex-col gap-1">
+            {flow.map((entry, index) => (
+              <div key={`${entry.at}-${index}`} className="flex gap-2 text-sm">
+                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                  {timeOf(entry.at)}
+                </span>
+                <span className="min-w-0 break-words">{entry.text}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/*

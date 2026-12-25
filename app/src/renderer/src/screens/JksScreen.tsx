@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { AlertTriangle, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { JksFormDialog } from '@/components/JksFormDialog'
-import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -135,16 +134,6 @@ export function JksScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        description="每个签名文件只保存签名要用的别名与密码。签名与校验只使用本工具内的副本。"
-        actions={
-          <Button onClick={openAdd}>
-            <Plus />
-            新增签名文件
-          </Button>
-        }
-      />
-
       {status ? (
         <div
           role="status"
@@ -179,14 +168,20 @@ export function JksScreen() {
 
       <Card>
         <CardHeader>
-          <CardTitle>已配置的签名文件</CardTitle>
-          <CardDescription>共 {jksItems.length} 个</CardDescription>
+          <CardTitle>
+            签名文件
+            <Badge variant="outline">{jksItems.length}</Badge>
+          </CardTitle>
+          <CardAction>
+            <Button onClick={openAdd} size="sm">
+              <Plus />
+              新增签名文件
+            </Button>
+          </CardAction>
         </CardHeader>
         <CardContent>
           {jksItems.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              还没有签名文件。点右上角「新增签名文件」选择文件，别名与密码会按文件名自动带出。
-            </p>
+            <p className="py-6 text-center text-sm text-muted-foreground">还没有签名文件</p>
           ) : (
             <div className="overflow-hidden rounded-lg border">
               <Table>
@@ -269,9 +264,7 @@ export function JksScreen() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>删除 {deleting?.displayName}</DialogTitle>
-            <DialogDescription>
-              只会删除本工具内的副本，无法撤销。分组与渠道列表不受影响，原文件也不受影响。
-            </DialogDescription>
+            <DialogDescription>仅删除本工具内的副本，无法撤销；原文件不受影响。</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(undefined)} disabled={busy}>

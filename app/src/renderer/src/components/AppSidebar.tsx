@@ -12,15 +12,14 @@ export type AppView = 'pack' | 'jks' | 'channels' | 'template'
 export interface NavItem {
   view: AppView
   label: string
-  hint: string
   icon: typeof Package
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { view: 'pack', label: '出包', hint: '选 APK 与渠道，开始出包', icon: Package },
-  { view: 'jks', label: '签名配置', hint: '管理签名文件与密码', icon: KeyRound },
-  { view: 'channels', label: '渠道配置', hint: '维护分组与渠道列表', icon: ListTree },
-  { view: 'template', label: '模板与配置包', hint: '后缀模板、导入导出配置', icon: ScrollText },
+  { view: 'pack', label: '出包', icon: Package },
+  { view: 'jks', label: '签名配置', icon: KeyRound },
+  { view: 'channels', label: '渠道配置', icon: ListTree },
+  { view: 'template', label: '模板与配置包', icon: ScrollText },
 ]
 
 export function viewTitle(view: AppView): string {
@@ -99,7 +98,7 @@ export function AppSidebar({
               aria-current={isActive ? 'page' : undefined}
               title={`${item.label}（Ctrl+${index + 1}）`}
               className={cn(
-                'flex flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors',
+                'flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
                 'focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none',
                 /*
                  * 按下时用背景加深而不是位移：导航项是一整块，位移会带动旁边的内容一起晃。
@@ -110,24 +109,20 @@ export function AppSidebar({
                   : 'hover:bg-sidebar-accent/60 active:bg-sidebar-accent',
               )}
             >
-              <span className="flex w-full items-center gap-2 text-sm font-medium">
-                <Icon className="size-4 shrink-0" />
-                {item.label}
-                {count === undefined ? null : (
-                  <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                    {count}
-                  </span>
-                )}
-              </span>
-              <span className="pl-6 text-xs text-muted-foreground">{item.hint}</span>
+              <Icon className="size-4 shrink-0" />
+              {item.label}
+              {count === undefined ? null : (
+                <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                  {count}
+                </span>
+              )}
             </button>
           )
         })}
       </nav>
 
       <div className="shrink-0 border-t p-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">主题</span>
+        <div className="flex items-center justify-end gap-2">
           <ThemeToggle />
         </div>
 

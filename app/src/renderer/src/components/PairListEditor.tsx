@@ -511,14 +511,6 @@ export function PairListEditor({
               </Button>
             ) : null}
           </div>
-          {filtering ? (
-            <p className="text-xs text-muted-foreground">
-              搜索与排序只改显示，保存的仍是全部 {rows.length} 项。
-              {sort !== 'none' && query.trim() === ''
-                ? '想让保存的顺序也跟着变，点「按当前顺序重排」。'
-                : ''}
-            </p>
-          ) : null}
         </div>
       ) : null}
 
@@ -593,7 +585,7 @@ export function PairListEditor({
               <TableCell colSpan={columnCount} className="text-muted-foreground">
                 {rows.length === 0
                   ? emptyHint
-                  : `没有匹配「${query.trim()}」的条目。换个词，或点「清空」。`}
+                  : '没有匹配项'}
               </TableCell>
             </TableRow>
           ) : (

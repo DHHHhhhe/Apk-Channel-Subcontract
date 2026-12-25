@@ -3,6 +3,7 @@ import {
   CircleCheck,
   FileDown,
   FolderOpen,
+  ListTree,
   Pencil,
   Plus,
   Trash2,
@@ -14,10 +15,10 @@ import { ChannelListPreviewDialog } from '@/components/ChannelListPreviewDialog'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { GroupFormDialog, type GroupFormPayload } from '@/components/GroupFormDialog'
 import GroupPicker from '@/components/GroupPicker'
-import { PageHeader } from '@/components/PageHeader'
 import { PairListEditor, newPairRow, type PairRow } from '@/components/PairListEditor'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
@@ -236,13 +237,13 @@ export function ChannelsScreen() {
     setErrorRowIds([])
     setStatus({
       kind: 'ok',
-      text: `已按模板生成 ${config.channelInfoList.length} 条，尚未保存。`,
+      text: `已生成 ${config.channelInfoList.length} 条，未保存。`,
       action: {
         label: '撤销生成',
         run: () => {
           setRows(beforeTemplateRef.current)
           setDirty(wasDirty)
-          setStatus({ kind: 'ok', text: '已恢复到生成前的列表。' })
+          setStatus({ kind: 'ok', text: '已撤销生成。' })
         },
       },
     })
@@ -273,9 +274,9 @@ export function ChannelsScreen() {
       }
       setStatus({
         kind: 'ok',
-        text: `已导出 ${result.count ?? 0} 条渠道：${result.path}${
+        text: `已导出 ${result.count ?? 0} 条：${result.path}${
           dirty ? '（含尚未保存的修改）' : ''
-        }。可直接用于批量写入渠道。`,
+        }`,
         path: result.path,
       })
     } catch (error) {
@@ -324,9 +325,7 @@ export function ChannelsScreen() {
       }
       setStatus({
         kind: 'ok',
-        text: `已导出示例 ${result.count ?? 0} 条：${result.path}${
-          result.fromTemplate ? '（条目取自「渠道模板」页的模板）' : '（模板为空，用的是内置兜底示例）'
-        }。改好后用「导入渠道 JSON」读回来。`,
+        text: `已导出示例 ${result.count ?? 0} 条：${result.path}`,
         path: result.path,
       })
     } catch (error) {
@@ -343,9 +342,9 @@ export function ChannelsScreen() {
     setPending(null)
     const detail =
       importMode === 'overwrite'
-        ? `已按文件填入 ${merged.rows.length} 条，替换掉原来的 ${before} 条。`
-        : `已追加 ${merged.added} 条（跳过重名 ${merged.skipped} 条），现共 ${merged.rows.length} 条。`
-    setStatus({ kind: 'ok', text: `${detail}尚未保存，确认无误后点「保存渠道列表」。` })
+        ? `已填入 ${merged.rows.length} 条，替换原来的 ${before} 条。`
+        : `已追加 ${merged.added} 条（跳过重名 ${merged.skipped} 条）。`
+    setStatus({ kind: 'ok', text: `${detail}未保存。` })
   }
 
   const handleSave = useCallback(async () => {
@@ -385,7 +384,7 @@ export function ChannelsScreen() {
       skipReadRef.current = true
       setDirty(false)
       setErrorRowIds([])
-      setStatus({ kind: 'ok', text: '渠道列表已保存。' })
+      setStatus({ kind: 'ok', text: '已保存。' })
     } catch (error) {
       setStatus({ kind: 'error', text: ipcErrorMessage(error) })
     } finally {
@@ -497,30 +496,16 @@ export function ChannelsScreen() {
   if (groups.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader description="一个分组一份渠道列表。右上角的导入 / 导出 / 保存只作用于当前分组的这份列表；「选择分组」里的新建、编辑、删除点完立即生效。" />
         <Card>
-          <CardHeader>
-            <CardTitle>还没有分组</CardTitle>
-            <CardDescription>
-              分组是渠道列表的家，与签名文件无关，没有签名文件也能建。
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">
-              一个分组代表一个应用：分组名是渠道列表的名字，中文应用名只在本工具里显示、不会写进安装包。出包时选中哪个分组，就按哪个分组的渠道列表出包。
-            </p>
-            <p className="text-sm text-muted-foreground">
-              签名文件只负责签名：需要重签名时才要用到，只写渠道时可以完全不选。
-            </p>
-            <p className="text-sm text-muted-foreground">
-              建好之后无需逐条输入：「按模板生成」可以按「渠道模板」页的后缀一次生成整份列表，「导入渠道 JSON」可以直接读入现成的列表。
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setGroupForm({ open: true, editing: null })}>
-                <Plus />
-                新建分组
-              </Button>
+          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+            <div className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <ListTree className="size-5" />
             </div>
+            <p className="text-sm font-medium">还没有分组</p>
+            <Button onClick={() => setGroupForm({ open: true, editing: null })}>
+              <Plus />
+              新建分组
+            </Button>
           </CardContent>
         </Card>
         {groupDialogs}
@@ -530,101 +515,36 @@ export function ChannelsScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        description="一个分组一份渠道列表，导出后可直接用于批量写入渠道。"
-        actions={
-          <>
-            {dirty ? <span className="text-xs text-muted-foreground">有未保存的修改</span> : null}
-            {/*
-              文案里必须带「渠道」：只写「导入 / 导出 JSON」时，「JSON」是格式不是对象，
-              用户看不出操作的是当前分组的这份列表，还是全部分组。旁边那个「保存渠道列表」
-              本来就有宾语，三个按钮的粒度这才一致。
-            */}
-            <Button
-              variant="outline"
-              onClick={handleImportJson}
-              disabled={saving || loading || importing}
-              title="把一份渠道 JSON 读进当前分组的列表，先预览、改完再确认"
-            >
-              {importing ? <Spinner /> : null}
-              {importing ? '读取中…' : '导入渠道 JSON'}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleExportJson}
-              disabled={saving || loading || rows.length === 0}
-              title={
-                rows.length === 0
-                  ? '当前分组的渠道列表为空，没有可导出的内容'
-                  : '导出当前分组的渠道列表（含尚未保存的修改）'
-              }
-            >
-              导出渠道 JSON
-            </Button>
-            {/*
-              未保存时的退路。以前只有「保存」一条路可走，关窗口又被拦住，
-              用户只能要么存下来、要么卡在那儿；「放弃」把手改废的这份换回磁盘上那份。
-            */}
-            {dirty ? (
-              <Button
-                variant="ghost"
-                onClick={() => setReloadToken((current) => current + 1)}
-                disabled={saving || loading}
-                title="丢弃这次改动，恢复成上次保存的列表"
-              >
-                放弃修改
-              </Button>
-            ) : null}
-            <Button onClick={handleSave} disabled={saving || loading || !dirty}>
-              {saving ? <Spinner /> : null}
-              {saving ? '保存中…' : '保存渠道列表'}
-            </Button>
-          </>
-        }
-      />
-
       <Card>
-        <CardHeader>
-          <CardTitle>选择分组</CardTitle>
-          <CardDescription>
-            {selected
-              ? selected.appLabel
-                ? `中文应用名 ${selected.appLabel}`
-                : '这个分组还没填中文应用名。'
-              : '请选择一个分组。'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-72 shrink-0">
-              <GroupPicker
-                groups={groupOptions}
-                value={selectedId}
-                onChange={handleSelectGroup}
-                className="w-full"
-              />
-            </div>
-            <Button variant="outline" onClick={() => setGroupForm({ open: true, editing: null })}>
-              <Plus />
-              新建分组
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setGroupForm({ open: true, editing: selected ?? null })}
-              disabled={!selected}
-            >
-              <Pencil />
-              编辑
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setConfirmDelete(true)}
-              disabled={!selected || saving || loading}
-            >
-              <Trash2 />
-              删除
-            </Button>
+        <CardContent className="flex flex-wrap items-center gap-2">
+          <div className="w-72 shrink-0">
+            <GroupPicker
+              groups={groupOptions}
+              value={selectedId}
+              onChange={handleSelectGroup}
+              className="w-full"
+            />
           </div>
+          <Button variant="outline" onClick={() => setGroupForm({ open: true, editing: null })}>
+            <Plus />
+            新建分组
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setGroupForm({ open: true, editing: selected ?? null })}
+            disabled={!selected}
+          >
+            <Pencil />
+            编辑
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setConfirmDelete(true)}
+            disabled={!selected || saving || loading}
+          >
+            <Trash2 />
+            删除
+          </Button>
         </CardContent>
       </Card>
 
@@ -676,17 +596,47 @@ export function ChannelsScreen() {
 
       <Card>
         <CardHeader>
-          <CardTitle>渠道列表</CardTitle>
-          <CardDescription className="flex items-center gap-2">
-            {loading ? (
-              <>
-                <Spinner />
-                <span role="status">正在读取这个分组的渠道列表…</span>
-              </>
-            ) : (
-              '渠道必填、别名选填。保存写的是整份列表，与搜索无关。'
-            )}
-          </CardDescription>
+          <CardTitle>
+            渠道列表
+            {loading ? <Spinner /> : null}
+            {dirty ? <Badge variant="warning">未保存</Badge> : null}
+          </CardTitle>
+          <CardAction className="flex flex-wrap items-center justify-end gap-2">
+            {dirty ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setReloadToken((current) => current + 1)}
+                disabled={saving || loading}
+                title="放弃修改，恢复上次保存的列表"
+              >
+                放弃
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleImportJson}
+              disabled={saving || loading || importing}
+              title="导入当前分组的渠道 JSON"
+            >
+              {importing ? <Spinner /> : null}
+              {importing ? '读取中…' : '导入 JSON'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportJson}
+              disabled={saving || loading || rows.length === 0}
+              title="导出当前分组的渠道 JSON（含未保存修改）"
+            >
+              导出 JSON
+            </Button>
+            <Button onClick={handleSave} disabled={saving || loading || !dirty} size="sm">
+              {saving ? <Spinner /> : null}
+              {saving ? '保存中…' : '保存'}
+            </Button>
+          </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {/*
@@ -702,53 +652,39 @@ export function ChannelsScreen() {
                 id="channel-prefix"
                 value={prefix}
                 onChange={(event) => setPrefix(event.target.value)}
-                placeholder="留空则渠道名等于后缀"
+                placeholder="留空则用后缀"
                 className="w-64"
               />
             </div>
-            <Button variant="outline" onClick={handleApplyTemplateClick}>
+            <Button
+              variant="outline"
+              onClick={handleApplyTemplateClick}
+              title={
+                templatePreview.total > 0
+                  ? `将生成 ${templatePreview.total} 条：${templatePreview.sample.join('、')}`
+                  : '模板为空'
+              }
+            >
               <Wand2 />
               按模板生成
+              {templatePreview.total > 0 ? (
+                <Badge variant="secondary" className="ml-1 tabular-nums">
+                  {templatePreview.total}
+                </Badge>
+              ) : null}
             </Button>
-          </div>
-          {/*
-            点「按模板生成」之前先看到会出来什么，而不是生成完才知道。
-            这段必须留在上面那个 flex 行之外：它是左列里的第三行，留在里面会把
-            items-end 的底边基线一起拽到它下面，按钮就跟输入框错开了。
-          */}
-          <p className="text-xs text-muted-foreground">
-            {template.suffixes.length === 0
-              ? '「渠道模板」页还没有后缀，现在生成出来会是空的。'
-              : `会生成 ${templatePreview.total} 条：${templatePreview.sample.join('、')}${
-                  templatePreview.total > templatePreview.sample.length ? '…' : ''
-                }`}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            生成规则：渠道名 = 前缀 + &quot;_&quot; + 后缀。生成的是独立副本，之后再改模板也不会影响这里。
-            列表里已经有条目时，会先把要生成的内容列出来让你确认，生成后还能在状态栏上撤销。
-          </p>
-          <p className="text-xs text-muted-foreground">
-            「导入渠道 JSON」会把文件里的条目读进一个预览框，可以在里面直接增删改；确认后只填进下面的列表，
-            点「保存渠道列表」才会写入文件。
-          </p>
-
-          {/* 空白示例原来挤在「按模板生成」旁边，只能靠 hover 才分得清两个按钮 —— 挪到它真正有用的地方 */}
-          {rows.length === 0 && !loading ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2">
-              <span className="text-sm text-muted-foreground">
-                列表是空的。可以从一份空白示例起步：导出后照着改，再用「导入渠道 JSON」读回来。
-              </span>
+            {rows.length === 0 && !loading ? (
               <Button
-                variant="outline"
-                size="sm"
+                variant="ghost"
                 onClick={handleExportSampleJson}
                 disabled={saving || loading}
+                title="导出一份空白示例 JSON"
               >
                 <FileDown />
-                导出一份空白示例
+                空白示例
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           {loading ? (
             /* 读磁盘时先把表的骨架画出来，别让一整块空白杵在那儿 */
             <div className="flex flex-col gap-2" aria-hidden="true">
@@ -768,7 +704,7 @@ export function ChannelsScreen() {
               keyLabel="渠道名"
               keyPlaceholder="例如 sample_gf"
               aliasPlaceholder="例如 官方"
-              emptyHint="还没有渠道条目。可手工添加，或用上面的「按模板生成」。"
+              emptyHint="暂无渠道"
               selectable
               filterable
               bulkPaste

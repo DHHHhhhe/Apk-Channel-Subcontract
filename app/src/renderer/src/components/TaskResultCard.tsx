@@ -123,25 +123,24 @@ export function TaskResultCard({
                 <ClipboardList />
                 复制产物清单
               </Button>
-              <span className="text-xs text-muted-foreground">
-                {listState === ''
-                  ? '清单含文件名、渠道号、别名、校验结果与完整路径，可直接粘进表格'
-                  : listState === 'ok'
-                    ? '清单已复制。'
-                    : `复制失败：${listState}`}
-              </span>
+              {listState !== '' ? (
+                <span
+                  className={
+                    listState === 'ok'
+                      ? 'text-xs text-success'
+                      : 'text-xs text-destructive'
+                  }
+                >
+                  {listState === 'ok' ? '已复制' : `复制失败：${listState}`}
+                </span>
+              ) : null}
             </>
           ) : null}
           {onRerun ? (
-            <>
-              <Button variant="outline" size="sm" onClick={onRerun} disabled={rerunDisabled === true}>
-                <RotateCcw />
-                重跑本次
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                「重跑本次」只把参数填回上面的表单，不会立即执行。
-              </span>
-            </>
+            <Button variant="outline" size="sm" onClick={onRerun} disabled={rerunDisabled === true}>
+              <RotateCcw />
+              重跑本次
+            </Button>
           ) : null}
         </div>
 
@@ -264,21 +263,15 @@ export function TaskResultCard({
 
             {failure.outputTail && failure.outputTail.length > 0 ? (
               <>
-                <p className="text-sm text-muted-foreground">
-                  这个步骤的输出末尾 {failure.outputTail.length} 行：
-                </p>
+                <p className="text-sm text-muted-foreground">输出末尾（{failure.outputTail.length} 行）</p>
                 <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap">
                   {failure.outputTail.join('\n')}
                 </pre>
               </>
             ) : failure.timedOut ? (
-              <p className="text-sm text-muted-foreground">
-                这个进程从头到尾一个字都没输出，等到超时就被强制结束了 —— 日志里能看到它停在哪个动作上。
-              </p>
+              <p className="text-sm text-muted-foreground">无输出，已超时结束。</p>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                这一步没有子进程输出 —— 报错来自程序自己的检查，不用去日志里找。
-              </p>
+              <p className="text-sm text-muted-foreground">无子进程输出，错误来自程序检查。</p>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
@@ -286,18 +279,20 @@ export function TaskResultCard({
                 <Copy />
                 复制诊断信息
               </Button>
-              <span className="text-xs text-muted-foreground">
-                {copyError !== ''
-                  ? `复制失败：${copyError}`
-                  : copied
-                    ? '已复制。路径里的用户目录已替换成 %USERPROFILE%'
-                    : '复制的内容里，路径的用户目录会替换成 %USERPROFILE%'}
-              </span>
+              {copyError !== '' || copied ? (
+                <span
+                  className={
+                    copyError !== '' ? 'text-xs text-destructive' : 'text-xs text-success'
+                  }
+                >
+                  {copyError !== '' ? `复制失败：${copyError}` : '已复制'}
+                </span>
+              ) : null}
             </div>
 
             {result.workDir !== '' ? (
               <p className="text-xs text-muted-foreground">
-                工作目录（失败时保留，可对着中间产物排查）：{result.workDir}
+                工作目录：{result.workDir}
               </p>
             ) : null}
           </div>
